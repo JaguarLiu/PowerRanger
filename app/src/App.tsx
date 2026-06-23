@@ -30,7 +30,7 @@ export default function App() {
       <header className="app-header">
         <div className="eyebrow">
           <span className="dot" />
-          NEONTRADE · CYBER ICE
+          PowerRanger
         </div>
         <div className="symbol-switch">
           {Object.keys(SYMBOLS).map((key) => (

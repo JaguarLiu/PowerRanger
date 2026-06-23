@@ -1,8 +1,14 @@
 {
-  "name": "neontrade-kline",
+  "name": "power-ranger-kline",
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "volta": {
+    "node": "24.13.0"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

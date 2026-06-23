@@ -29,7 +29,7 @@ export function DesktopView({ symbol, period, onPeriod }: Props) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 26 }}>
           <div className="brand">
             <span className="dot" />
-            NEONTRADE
+            POWERRANGER
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
