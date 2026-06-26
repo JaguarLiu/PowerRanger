@@ -6,6 +6,21 @@ import { run, type MoversStore } from './crawler/pipeline';
 
 const WINDOWS: MoverWindow[] = ['1d', '5d', '10d', '20d'];
 
+// Free-tier batching: the universe is split across several cron runs so each
+// invocation stays under the 50-subrequest cap (1 universe + BATCH daily ≈ 41).
+// Each cron expression below maps to the slice [batchIndex*BATCH, +BATCH) of the
+// filtered universe (top-200 most-active, then market-cap/volume floors applied).
+// Keep these expressions in sync with `crons` in wrangler.toml.
+const UNIVERSE_LIMIT = 200;
+const BATCH = 40;
+const CRON_BATCH_INDEX: Record<string, number> = {
+  '30 21 * * 1-5': 0, // positions   1–40
+  '35 21 * * 1-5': 1, // positions  41–80
+  '40 21 * * 1-5': 2, // positions  81–120
+  '45 21 * * 1-5': 3, // positions 121–160
+  '50 21 * * 1-5': 4, // positions 161–200
+};
+
 function storeFor(env: Env): MoversStore {
   return {
     upsertMovers: (rows) => upsertMovers(env.DB, rows),
@@ -40,13 +55,23 @@ app.post('/api/admin/refresh', async (c) => {
   if (!expected || c.req.header('X-Admin-Token') !== expected) {
     return c.json({ error: 'unauthorized' }, 401);
   }
-  const summary = await run({ store: storeFor(c.env) });
+  // Optional ?offset=&batch=&limit= to run a single slice (mirrors the cron
+  // batches so a full crawl can be driven manually on the free tier). With no
+  // params it crawls the whole universe in one go (fine locally / on paid).
+  const num = (v: string | undefined) => (v != null && v !== '' ? Number(v) : undefined);
+  const limit = num(c.req.query('limit')) ?? UNIVERSE_LIMIT;
+  const offset = num(c.req.query('offset'));
+  const batch = num(c.req.query('batch'));
+  const summary = await run({ store: storeFor(c.env), limit, offset, batch });
   return c.json({ ok: true, summary });
 });
 
 export default {
   fetch: app.fetch,
-  async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
-    ctx.waitUntil(run({ store: storeFor(env) }));
+  async scheduled(event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
+    const batchIndex = CRON_BATCH_INDEX[event.cron] ?? 0;
+    ctx.waitUntil(
+      run({ store: storeFor(env), limit: UNIVERSE_LIMIT, offset: batchIndex * BATCH, batch: BATCH }),
+    );
   },
 };

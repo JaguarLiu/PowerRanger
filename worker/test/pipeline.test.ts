@@ -58,6 +58,29 @@ describe('pipeline.run', () => {
     expect(summary).toEqual({ requested: 2, succeeded: 1, failed: 1 });
   });
 
+  it('processes only the offset/batch slice of the ranked universe', async () => {
+    const ranked = ['A', 'B', 'C', 'D', 'E'].map((s) => ({ symbol: s, name: s, volume: 1 }));
+    const universe = vi.fn(async () => ranked);
+    const seen: string[] = [];
+    const daily = vi.fn(async (sym: string) => {
+      seen.push(sym);
+      return bars(25);
+    });
+    const store: MoversStore = { upsertMovers: vi.fn(async () => {}), upsertCandles: vi.fn(async () => {}) };
+
+    const summary = await run({
+      store,
+      universe: universe as never,
+      daily: daily as never,
+      limit: 5,
+      offset: 2,
+      batch: 2,
+    });
+
+    expect(seen.sort()).toEqual(['C', 'D']); // items at index 2 and 3 only
+    expect(summary).toEqual({ requested: 2, succeeded: 2, failed: 0 });
+  });
+
   it('skips symbols with no bars without failing the run', async () => {
     const universe = vi.fn(async (): Promise<UniverseItem[]> => [{ symbol: 'EMPTY', name: 'E', volume: 1 }]);
     const daily = vi.fn(async () => [] as DailyBar[]);

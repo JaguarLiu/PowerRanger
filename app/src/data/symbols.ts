@@ -38,6 +38,20 @@ const PERIOD_SEED_OFFSET: Record<Period, number> = {
   ALL: 57,
 };
 
+/** Build a chartable SymbolDef for an arbitrary ticker (e.g. a row from the
+ * movers board). Seed is derived from the ticker so its mock series is stable. */
+export function symbolFromTicker(ticker: string, name?: string): SymbolDef {
+  let h = 0;
+  for (let i = 0; i < ticker.length; i++) h = (h * 31 + ticker.charCodeAt(i)) | 0;
+  return {
+    ticker: ticker.toUpperCase(),
+    name: name ?? ticker.toUpperCase(),
+    exchange: 'US',
+    baseSeed: (Math.abs(h) % 997) + 1,
+    bias: 0.02,
+  };
+}
+
 export function seriesParams(sym: SymbolDef, period: Period) {
   return {
     n: PERIOD_N[period],

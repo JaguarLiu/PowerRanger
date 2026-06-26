@@ -13,7 +13,12 @@ export interface RunDeps {
   fetchImpl?: typeof fetch;
   universe?: typeof fetchTopActive;
   daily?: typeof fetchDaily;
+  /** Size of the ranked universe to fetch (Yahoo most_actives count). Default 100. */
   limit?: number;
+  /** Start index into the ranked universe for this run (pagination). Default 0. */
+  offset?: number;
+  /** How many symbols to process this run, starting at `offset`. Default: to the end. */
+  batch?: number;
   concurrency?: number;
   keepBars?: number;
   now?: () => Date;
@@ -54,7 +59,11 @@ export async function run(deps: RunDeps): Promise<RunSummary> {
   const keepBars = deps.keepBars ?? 40;
   const updatedAt = (deps.now ? deps.now() : new Date()).toISOString();
 
-  const universe: UniverseItem[] = await universeFn(limit, fetchImpl);
+  const offset = deps.offset ?? 0;
+  const ranked: UniverseItem[] = await universeFn(limit, fetchImpl);
+  // Process only this run's slice so each invocation stays within the
+  // platform subrequest budget (1 universe fetch + `batch` daily fetches).
+  const universe = deps.batch != null ? ranked.slice(offset, offset + deps.batch) : ranked.slice(offset);
 
   const results = await mapPool(universe, concurrency, async (item): Promise<SymbolResult> => {
     try {

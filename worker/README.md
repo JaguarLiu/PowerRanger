@@ -1,6 +1,6 @@
 # power-ranger-worker
 
-US Top-100-by-volume movers crawler → D1, with a small read API (Hono + Cloudflare Workers).
+US large-cap movers crawler → D1, with a small read API (Hono + Cloudflare Workers).
 
 On a schedule it ranks the most active US stocks, fetches each one's recent
 daily history, computes 1 / 5 / 10 / 20-day price change (%), and writes the
@@ -8,7 +8,10 @@ results to D1. A read API exposes the ranked movers and stored candles.
 
 ## Data sources (no API keys)
 
-- **Ranking** — Yahoo predefined screener `most_actives` (top-100 by volume).
+- **Ranking** — Yahoo predefined screener `most_actives` (top-200 most-active),
+  then filtered to large, liquid names only: market cap > US$5B and current-day
+  volume > 5M shares (`MIN_MARKET_CAP` / `MIN_VOLUME` in `crawler/universe.ts`).
+  Names missing a market cap, or below either floor, are dropped.
 - **Daily bars** — Yahoo v8 chart API (`/v8/finance/chart/<symbol>?range=2mo&interval=1d`).
 
 > Note: the original plan used Stooq CSV for daily bars, but Stooq now serves an
@@ -57,5 +60,25 @@ npx wrangler secret put ADMIN_TOKEN           # set prod admin token
 npm run deploy
 ```
 
-Cron (`30 21 * * 1-5` UTC, after the US close) runs the crawl automatically.
-Requires the Workers Paid plan (D1 + ~101 subrequests per run).
+### Scheduling & free-tier batching
+
+The crawl is split across **five weekday crons** (21:30–21:50 UTC, 5 min apart,
+after the US close), each fetching 40 symbols so it stays under the **free-tier
+50-subrequest cap** (1 universe + 40 daily ≈ 41). Together they cover the filtered
+universe (top-200 most-active, then market-cap > $5B / volume > 5M floors) in
+batches of 40. `CRON_BATCH_INDEX` in `src/index.ts` maps each cron expression to
+its slice and must stay in sync with `crons` in `wrangler.toml`.
+
+To drive a single batch manually (e.g. on the free tier):
+
+```bash
+curl -XPOST "$URL/api/admin/refresh?offset=0&batch=40"   -H "X-Admin-Token: $T"
+curl -XPOST "$URL/api/admin/refresh?offset=40&batch=40"  -H "X-Admin-Token: $T"
+curl -XPOST "$URL/api/admin/refresh?offset=80&batch=40"  -H "X-Admin-Token: $T"
+curl -XPOST "$URL/api/admin/refresh?offset=120&batch=40" -H "X-Admin-Token: $T"
+curl -XPOST "$URL/api/admin/refresh?offset=160&batch=40" -H "X-Admin-Token: $T"
+```
+
+With no query params, `/api/admin/refresh` crawls the whole filtered universe in
+one call (up to ~201 subrequests) — fine locally or on the **Workers Paid** plan,
+but it exceeds the free-tier cap, which is exactly why the cron path is batched.

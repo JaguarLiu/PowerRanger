@@ -363,3 +363,112 @@ body {
   padding: 8px 0;
   text-align: center;
 }
+
+/* ---- movers board ---- */
+.movers {
+  width: 1280px;
+  max-width: 100%;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.movers-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--border-soft);
+}
+.movers-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+}
+.movers-sub {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted2);
+  margin-top: 4px;
+}
+.movers-msg {
+  padding: 40px 20px;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
+}
+.movers-msg--err {
+  color: var(--down);
+  line-height: 1.7;
+}
+.movers-msg code {
+  color: var(--accent);
+}
+.movers-scroll {
+  overflow-x: auto;
+}
+.movers-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.movers-table th {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted2);
+  font-weight: 500;
+  text-align: left;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-soft);
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+}
+.movers-table td {
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border-soft);
+  vertical-align: middle;
+}
+.movers-table .num {
+  text-align: right;
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+.movers-table th.num {
+  text-align: right;
+}
+.movers-table th[data-on],
+.movers-table td[data-on] {
+  background: rgba(56, 198, 255, 0.06);
+}
+.movers-table tbody tr {
+  transition: background 0.1s ease;
+}
+.movers--clickable .movers-table tbody tr {
+  cursor: pointer;
+}
+.movers--clickable .movers-table tbody tr:hover {
+  background: var(--surface);
+}
+.movers-sym {
+  font-weight: 600;
+  color: var(--text-soft);
+}
+.movers-name {
+  font-size: 11px;
+  color: var(--muted2);
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.view-switch {
+  display: flex;
+  gap: 6px;
+  margin-right: 4px;
+}

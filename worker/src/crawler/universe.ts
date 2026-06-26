@@ -2,7 +2,12 @@ export interface UniverseItem {
   symbol: string;
   name: string;
   volume: number;
+  marketCap?: number;
 }
+
+// Selection criteria: keep only large, liquid US names.
+export const MIN_MARKET_CAP = 5_000_000_000; // 市值 > 50 億美元
+export const MIN_VOLUME = 5_000_000; // 當日成交量 > 500 萬股
 
 // Minimal seed used only when Yahoo most_actives is unreachable, so a run is never empty.
 export const FALLBACK_UNIVERSE: UniverseItem[] = [
@@ -23,6 +28,7 @@ interface YahooQuote {
   shortName?: string;
   longName?: string;
   regularMarketVolume?: number;
+  marketCap?: number;
 }
 
 export async function fetchTopActive(
@@ -47,7 +53,13 @@ export async function fetchTopActive(
         symbol: q.symbol,
         name: q.shortName ?? q.longName ?? q.symbol,
         volume: q.regularMarketVolume ?? 0,
-      }));
+        marketCap: q.marketCap,
+      }))
+      // Keep only large-cap, liquid names; market cap is required so the floor
+      // can be verified (most_actives includes it). Below-threshold names drop.
+      .filter(
+        (it) => it.marketCap != null && it.marketCap > MIN_MARKET_CAP && it.volume > MIN_VOLUME,
+      );
     return items.length ? items.slice(0, limit) : FALLBACK_UNIVERSE.slice(0, limit);
   } catch {
     return FALLBACK_UNIVERSE.slice(0, limit);

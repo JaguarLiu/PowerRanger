@@ -7,3 +7,5 @@ docs/
 .wrangler/
 .dev.vars
 CLAUDE.md
+app/.env.production
+worker/wrangler.toml
