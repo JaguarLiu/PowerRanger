@@ -18,3 +18,10 @@ CREATE TABLE IF NOT EXISTS candles (
   PRIMARY KEY (symbol, date)
 );
 CREATE INDEX IF NOT EXISTS idx_candles_symbol ON candles(symbol);
+
+CREATE TABLE IF NOT EXISTS profiles (
+  symbol     TEXT PRIMARY KEY,
+  sector     TEXT,   -- 中文產業別,如「科技」
+  industry   TEXT,   -- 中文細分行業,如「半導體」
+  updated_at TEXT
+);

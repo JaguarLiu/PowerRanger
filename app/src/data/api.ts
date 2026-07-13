@@ -11,6 +11,9 @@ export interface Mover {
   chg_20d: number | null;
   as_of: string;
   updated_at: string;
+  // 中文產業分類(worker 的 profiles 表);尚未生成時為 null。
+  sector: string | null;
+  industry: string | null;
 }
 
 // Empty base = same origin (Vite dev proxy forwards /api → the worker).

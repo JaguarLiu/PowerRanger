@@ -467,6 +467,11 @@ body {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.movers-ind {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
 .view-switch {
   display: flex;
   gap: 6px;

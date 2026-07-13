@@ -1,8 +1,17 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import type { Env } from './env';
-import { listCandles, listMovers, upsertCandles, upsertMovers, type MoverWindow } from './db/queries';
+import {
+  listCandles,
+  listMissingProfiles,
+  listMovers,
+  upsertCandles,
+  upsertMovers,
+  upsertProfiles,
+  type MoverWindow,
+} from './db/queries';
 import { run, type MoversStore } from './crawler/pipeline';
+import { enrichProfiles, type ProfilesStore } from './crawler/profiles';
 
 const WINDOWS: MoverWindow[] = ['1d', '5d', '10d', '20d'];
 
@@ -21,10 +30,24 @@ const CRON_BATCH_INDEX: Record<string, number> = {
   '50 21 * * 1-5': 4, // positions 161–200
 };
 
+// The free plan caps a Worker at 5 cron triggers, so profile enrichment cannot
+// have its own schedule; it piggybacks on the last crawl batch instead. The
+// small per-run cap keeps batch-4 crawl (up to 41 fetches) + enrich inside the
+// 50-subrequest budget; bootstrap/backfill goes through /api/admin/enrich.
+const ENRICH_CRON = '50 21 * * 1-5';
+const CRON_ENRICH_MAX = 4;
+
 function storeFor(env: Env): MoversStore {
   return {
     upsertMovers: (rows) => upsertMovers(env.DB, rows),
     upsertCandles: (rows) => upsertCandles(env.DB, rows),
+  };
+}
+
+function profilesStoreFor(env: Env): ProfilesStore {
+  return {
+    listMissingProfiles: () => listMissingProfiles(env.DB),
+    upsertProfiles: (rows) => upsertProfiles(env.DB, rows),
   };
 }
 
@@ -66,12 +89,35 @@ app.post('/api/admin/refresh', async (c) => {
   return c.json({ ok: true, summary });
 });
 
+app.post('/api/admin/enrich', async (c) => {
+  const expected = c.env.ADMIN_TOKEN;
+  if (!expected || c.req.header('X-Admin-Token') !== expected) {
+    return c.json({ error: 'unauthorized' }, 401);
+  }
+  // Optional ?max= to override how many missing profiles this call fills
+  // (bootstrap: call repeatedly until summary.missing reaches 0).
+  const raw = c.req.query('max');
+  const max = raw != null && raw !== '' ? Number(raw) : undefined;
+  const summary = await enrichProfiles({ store: profilesStoreFor(c.env), maxProfiles: max });
+  return c.json({ ok: true, summary });
+});
+
 export default {
   fetch: app.fetch,
   async scheduled(event: ScheduledEvent, env: Env, ctx: ExecutionContext) {
     const batchIndex = CRON_BATCH_INDEX[event.cron] ?? 0;
+    const crawl = run({
+      store: storeFor(env),
+      limit: UNIVERSE_LIMIT,
+      offset: batchIndex * BATCH,
+      batch: BATCH,
+    });
     ctx.waitUntil(
-      run({ store: storeFor(env), limit: UNIVERSE_LIMIT, offset: batchIndex * BATCH, batch: BATCH }),
+      event.cron === ENRICH_CRON
+        ? crawl.then(() =>
+            enrichProfiles({ store: profilesStoreFor(env), maxProfiles: CRON_ENRICH_MAX }),
+          )
+        : crawl,
     );
   },
 };

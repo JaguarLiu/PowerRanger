@@ -51,7 +51,12 @@ export function MoversView({ onPick }: Props) {
     };
   }, [window]);
 
-  const asOf = useMemo(() => rows[0]?.as_of ?? '', [rows]);
+  // Latest trading day across the board, not rows[0]'s — the top gainer may
+  // legitimately carry a one-day-older as_of than the rest of the list.
+  const asOf = useMemo(
+    () => rows.reduce((max, r) => (r.as_of > max ? r.as_of : max), ''),
+    [rows],
+  );
 
   return (
     <div className={onPick ? 'movers movers--clickable' : 'movers'}>
@@ -93,6 +98,7 @@ export function MoversView({ onPick }: Props) {
               <tr>
                 <th className="num">#</th>
                 <th>代號</th>
+                <th>產業</th>
                 <th className="num">價格</th>
                 {COLS.map((c) => (
                   <th key={c} className="num" data-on={c === window || undefined}>
@@ -112,6 +118,14 @@ export function MoversView({ onPick }: Props) {
                   <td>
                     <div className="movers-sym">{m.symbol}</div>
                     <div className="movers-name">{m.name}</div>
+                  </td>
+                  <td>
+                    <span
+                      className="movers-ind"
+                      title={[m.sector, m.industry].filter(Boolean).join(' · ')}
+                    >
+                      {m.industry ?? m.sector ?? '—'}
+                    </span>
                   </td>
                   <td className="num">{m.last_close.toFixed(2)}</td>
                   <td className="num" data-on={window === '1d' || undefined}>{pctCell(m.chg_1d, window === '1d')}</td>
