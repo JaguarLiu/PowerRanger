@@ -8,10 +8,11 @@ results to D1. A read API exposes the ranked movers and stored candles.
 
 ## Data sources (no API keys)
 
-- **Ranking** — Yahoo predefined screener `most_actives` (top-200 most-active),
-  then filtered to large, liquid names only: market cap > US$5B and current-day
-  volume > 5M shares (`MIN_MARKET_CAP` / `MIN_VOLUME` in `crawler/universe.ts`).
-  Names missing a market cap, or below either floor, are dropped.
+- **Ranking** — Yahoo predefined screener `most_actives` (over-fetched up to 250
+  names), then filtered to large, liquid names only: market cap > US$5B and
+  current-day volume > 1M shares (`MIN_MARKET_CAP` / `MIN_VOLUME` in
+  `crawler/universe.ts`), keeping the top 100 that qualify. Names missing a
+  market cap, or below either floor, are dropped.
 - **Daily bars** — Yahoo v8 chart API (`/v8/finance/chart/<symbol>?range=2mo&interval=1d`).
 
 > Note: the original plan used Stooq CSV for daily bars, but Stooq now serves an
@@ -63,10 +64,10 @@ npm run deploy
 ### Scheduling & free-tier batching
 
 The crawl is split across **five weekday crons** (21:30–21:50 UTC, 5 min apart,
-after the US close), each fetching 40 symbols so it stays under the **free-tier
-50-subrequest cap** (1 universe + 40 daily ≈ 41). Together they cover the filtered
-universe (top-200 most-active, then market-cap > $5B / volume > 5M floors) in
-batches of 40. `CRON_BATCH_INDEX` in `src/index.ts` maps each cron expression to
+after the US close), each fetching 20 symbols so it stays under the **free-tier
+50-subrequest cap** (1 universe + 20 daily ≈ 21). Together they cover the filtered
+universe (top-100 most-active with market-cap > $5B / volume > 1M floors) in
+batches of 20. `CRON_BATCH_INDEX` in `src/index.ts` maps each cron expression to
 its slice and must stay in sync with `crons` in `wrangler.toml`.
 
 To drive a single batch manually (e.g. on the free tier):

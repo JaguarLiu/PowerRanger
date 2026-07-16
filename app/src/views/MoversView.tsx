@@ -62,7 +62,7 @@ export function MoversView({ onPick }: Props) {
     <div className={onPick ? 'movers movers--clickable' : 'movers'}>
       <div className="movers-head">
         <div>
-          <div className="movers-title">市值大於50E，成交量大於500萬股 Top 100 · 漲幅榜</div>
+          <div className="movers-title">市值大於50E，成交量大於100萬股 Top 100 · 漲幅榜</div>
           <div className="movers-sub">
             依 {window.toUpperCase()} 漲幅排序 · 資料源 Yahoo{asOf ? ` · 截至 ${asOf}` : ''}
           </div>

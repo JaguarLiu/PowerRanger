@@ -16,23 +16,23 @@ import { enrichProfiles, type ProfilesStore } from './crawler/profiles';
 const WINDOWS: MoverWindow[] = ['1d', '5d', '10d', '20d'];
 
 // Free-tier batching: the universe is split across several cron runs so each
-// invocation stays under the 50-subrequest cap (1 universe + BATCH daily ≈ 41).
+// invocation stays under the 50-subrequest cap (1 universe + BATCH daily ≈ 21).
 // Each cron expression below maps to the slice [batchIndex*BATCH, +BATCH) of the
-// filtered universe (top-200 most-active, then market-cap/volume floors applied).
+// filtered universe (top-100 most-active, then market-cap/volume floors applied).
 // Keep these expressions in sync with `crons` in wrangler.toml.
-const UNIVERSE_LIMIT = 200;
-const BATCH = 40;
+const UNIVERSE_LIMIT = 100;
+const BATCH = 20;
 const CRON_BATCH_INDEX: Record<string, number> = {
-  '30 21 * * 1-5': 0, // positions   1–40
-  '35 21 * * 1-5': 1, // positions  41–80
-  '40 21 * * 1-5': 2, // positions  81–120
-  '45 21 * * 1-5': 3, // positions 121–160
-  '50 21 * * 1-5': 4, // positions 161–200
+  '30 21 * * 1-5': 0, // positions   1–20
+  '35 21 * * 1-5': 1, // positions  21–40
+  '40 21 * * 1-5': 2, // positions  41–60
+  '45 21 * * 1-5': 3, // positions  61–80
+  '50 21 * * 1-5': 4, // positions  81–100
 };
 
 // The free plan caps a Worker at 5 cron triggers, so profile enrichment cannot
 // have its own schedule; it piggybacks on the last crawl batch instead. The
-// small per-run cap keeps batch-4 crawl (up to 41 fetches) + enrich inside the
+// small per-run cap keeps batch-4 crawl (up to 21 fetches) + enrich inside the
 // 50-subrequest budget; bootstrap/backfill goes through /api/admin/enrich.
 const ENRICH_CRON = '50 21 * * 1-5';
 const CRON_ENRICH_MAX = 4;

@@ -7,7 +7,12 @@ export interface UniverseItem {
 
 // Selection criteria: keep only large, liquid US names.
 export const MIN_MARKET_CAP = 5_000_000_000; // 市值 > 50 億美元
-export const MIN_VOLUME = 5_000_000; // 當日成交量 > 500 萬股
+export const MIN_VOLUME = 1_000_000; // 當日成交量 > 100 萬股
+
+// Ask Yahoo for more than `limit` so the post-filter result can still fill
+// `limit` slots; the screener rejects counts above 250.
+const OVERSCAN = 3;
+const SCREENER_MAX_COUNT = 250;
 
 // Minimal seed used only when Yahoo most_actives is unreachable, so a run is never empty.
 export const FALLBACK_UNIVERSE: UniverseItem[] = [
@@ -35,9 +40,10 @@ export async function fetchTopActive(
   limit: number,
   fetchImpl: typeof fetch = fetch,
 ): Promise<UniverseItem[]> {
+  const count = Math.min(limit * OVERSCAN, SCREENER_MAX_COUNT);
   const url =
     `https://query1.finance.yahoo.com/v1/finance/screener/predefined/saved` +
-    `?scrIds=most_actives&count=${limit}`;
+    `?scrIds=most_actives&count=${count}`;
   try {
     const res = await fetchImpl(url, {
       headers: { 'User-Agent': 'Mozilla/5.0 (compatible; PowerRangerBot/1.0)' },

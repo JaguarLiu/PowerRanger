@@ -22,6 +22,13 @@ const yahooBody = {
   },
 };
 
+describe('selection criteria', () => {
+  it('requires volume > 1M shares and market cap > $5B', () => {
+    expect(MIN_VOLUME).toBe(1_000_000);
+    expect(MIN_MARKET_CAP).toBe(5_000_000_000);
+  });
+});
+
 describe('fetchTopActive', () => {
   it('maps qualifying Yahoo most_actives quotes to UniverseItem and honors limit', async () => {
     const fetchImpl = vi.fn(
@@ -30,7 +37,8 @@ describe('fetchTopActive', () => {
     const items = await fetchTopActive(2, fetchImpl as unknown as typeof fetch);
     const url = fetchImpl.mock.calls[0][0] as string;
     expect(url).toContain('most_actives');
-    expect(url).toContain('count=2');
+    // Over-fetches (limit × 3) so filtering can still yield `limit` qualifying names.
+    expect(url).toContain('count=6');
     expect(items).toEqual([
       { symbol: 'AAPL', name: 'Apple Inc.', volume: ENOUGH, marketCap: BIG },
       { symbol: 'TSLA', name: 'Tesla, Inc.', volume: 90000000, marketCap: BIG },
@@ -89,6 +97,28 @@ describe('fetchTopActive', () => {
     const fetchImpl = vi.fn(async () => new Response(JSON.stringify(body), { status: 200 }));
     const items = await fetchTopActive(10, fetchImpl as unknown as typeof fetch);
     expect(items.map((i) => i.symbol)).toEqual(['KNOWN']);
+  });
+
+  it('caps the screener request at 250 (Yahoo max)', async () => {
+    const fetchImpl = vi.fn(
+      async (_url: string) => new Response(JSON.stringify(yahooBody), { status: 200 }),
+    );
+    await fetchTopActive(100, fetchImpl as unknown as typeof fetch);
+    const url = fetchImpl.mock.calls[0][0] as string;
+    expect(url).toContain('count=250');
+  });
+
+  it('returns at most `limit` items after filtering', async () => {
+    const quotes = Array.from({ length: 5 }, (_, i) => ({
+      symbol: `SYM${i}`,
+      shortName: `Sym ${i}`,
+      regularMarketVolume: ENOUGH,
+      marketCap: BIG,
+    }));
+    const body = { finance: { result: [{ quotes }] } };
+    const fetchImpl = vi.fn(async () => new Response(JSON.stringify(body), { status: 200 }));
+    const items = await fetchTopActive(3, fetchImpl as unknown as typeof fetch);
+    expect(items.map((i) => i.symbol)).toEqual(['SYM0', 'SYM1', 'SYM2']);
   });
 
   it('falls back to FALLBACK_UNIVERSE on a non-200 response', async () => {
